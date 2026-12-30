@@ -6,9 +6,12 @@
     "test": "playwright test",
     "test:smoke": "playwright test --grep @smoke",
     "test:ui": "playwright test --ui",
-    "report": "playwright show-report"
+    "report": "playwright show-report",
+    "test:cypress": "cypress run",
+    "test:selenium": "pytest selenium-tests"
   },
   "devDependencies": {
-    "@playwright/test": "^1.50.0"
+    "@playwright/test": "^1.50.0",
+    "cypress": "^16.7.0"
   }
 }

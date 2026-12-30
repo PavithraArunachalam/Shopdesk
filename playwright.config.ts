@@ -1,16 +1,21 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const baseURL = process.env.BASE_URL || 'http://localhost:8080';
+
 export default defineConfig({
   testDir: './tests',
   fullyParallel: true,
   retries: process.env.CI ? 2 : 0,
-  reporter: [['html'], ['list']],
+  reporter: [['html', { open: 'never' }], ['list'], ['junit', { outputFile: 'reports/playwright.xml' }]],
   use: {
-    baseURL: process.env.BASE_URL || 'http://localhost:3000', // set to ShopDesk URL
-    trace: 'on-first-retry',
+    baseURL,
+    trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
   },
+  webServer: process.env.BASE_URL
+    ? undefined
+    : { command: 'python3 -m http.server 8080', url: baseURL, reuseExistingServer: !process.env.CI },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
