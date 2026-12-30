@@ -1,0 +1,64 @@
+name: tests
+on: [push, pull_request]
+
+jobs:
+  playwright:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install
+      - run: npx playwright install --with-deps
+      - run: npx playwright test
+      - name: Explain failures
+        if: failure()
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python3 tools/triage.py reports/playwright.xml >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: playwright-traces, path: test-results/ }
+
+  selenium:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -r selenium-tests/requirements.txt
+      - run: |
+          python3 -m http.server 8080 &
+          sleep 2
+          pytest selenium-tests --junitxml=reports/selenium.xml
+      - name: Explain failures
+        if: failure()
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python3 tools/triage.py reports/selenium.xml >> "$GITHUB_STEP_SUMMARY"
+
+  cypress:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cypress-io/github-action@v6
+        with:
+          start: python3 -m http.server 8080
+          wait-on: 'http://localhost:8080'
+      - name: Explain failures
+        if: failure()
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          for f in reports/cypress-*.xml; do python3 tools/triage.py "$f" >> "$GITHUB_STEP_SUMMARY"; done
+
+  payments-api:
+    runs-on: ubuntu-latest
+    defaults:
+      run: { working-directory: payments-service }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npx playwright test
