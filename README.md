@@ -8,6 +8,17 @@ Single self-contained `index.html` — no build step, no dependencies.
     python3 -m http.server 8080      # then open http://localhost:8080
     # or just open index.html in a browser (file:// works too)
 
+## Tests
+
+| Tool | Covers | Run |
+|---|---|---|
+| Playwright (TS) | Products | `npm test` |
+| Selenium + PyTest | Login, search, roles | `python3 -m http.server 8080` in one terminal, then `npm run test:selenium` |
+| Cypress | Orders, dashboard, roles | start the same server, then `npm run test:cypress` |
+| Playwright API | Payments | `cd payments-service && npm test` |
+
+GitHub Actions runs all four on each push. When UI tests fail, `tools/triage.py` adds a plain-English summary to the run (keyword rules, or an LLM if `ANTHROPIC_API_KEY` is set as a secret).
+
 ## Demo accounts
 
 | Email                        | Password       | Role              |
